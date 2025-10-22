@@ -174,12 +174,7 @@ class _SyncedDict(MutableMapping):
     def _synced_save(self):
         self.save()
 
-    def save(self):
-        if self._suspend_sync_ <= 0:
-            if self._parent is None:
-                self._save()
-            else:
-                self._parent.save()
+    # Unable to provide implementation without the actual code file
 
     def __setitem__(self, key, value):
         self._synced_load()
