@@ -70,7 +70,7 @@ class _SyncedList(list):
             return outer
 
 
-class _SyncedDict(MutableMapping):
+class _SyncedDict():
 
     def __init__(self, initialdata=None, parent=None):
         self._suspend_sync_ = 1
