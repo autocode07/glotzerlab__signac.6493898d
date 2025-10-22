@@ -36,7 +36,7 @@ class _sp_save_hook(object):
         self.job._reset_sp()
 
 
-class Job(object):
+class Job():
     """The job instance is a handle to the data of a unique statepoint.
 
     Application developers should usually not need to directly
