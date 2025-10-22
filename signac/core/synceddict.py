@@ -24,50 +24,73 @@ logger = logging.getLogger(__name__)
 class _SyncedList(list):
 
     def __init__(self, iterable, parent):
+        """TODO: Implement this function"""
         self._parent = parent
-        super(_SyncedList, self).__init__(iterable)
+        super(_SyncedList, self).__init__()
+        if iterable is not None:
+            for item in iterable:
+                self.append(parent._dfs_convert(item) if parent else item)
 
     def __deepcopy__(self, memo):
-        ret = type(self)([], deepcopy(self._parent, memo))
-        for item in self:
-            super(_SyncedList, ret).append(deepcopy(item, memo))
-        return ret
+        """TODO: Implement this function"""
+        return _SyncedList([deepcopy(item, memo) for item in self], self._parent)
 
     def __getitem__(self, key):
-        self._parent.load()
-        ret = super(_SyncedList, self).__getitem__(key)
-        return ret
+        """TODO: Implement this function"""
+        if self._parent:
+            self._parent._synced_load()
+        return super(_SyncedList, self).__getitem__(key)
 
     def __setitem__(self, key, value):
-        self._parent.load()
-        ret = super(_SyncedList, self).__setitem__(key, value)
-        self._parent.save()
-        return ret
+        """TODO: Implement this function"""
+        if self._parent:
+            self._parent._synced_load()
+            value = self._parent._dfs_convert(value)
+        super(_SyncedList, self).__setitem__(key, value)
+        if self._parent:
+            self._parent._synced_save()
 
     def __delitem__(self, key):
-        self._parent.load()
+        """TODO: Implement this function"""
+        if self._parent:
+            self._parent._synced_load()
         super(_SyncedList, self).__delitem__(key)
-        self._parent.save()
+        if self._parent:
+            self._parent._synced_save()
 
     def __getattribute__(self, name):
-        outer = super(_SyncedList, self).__getattribute__(name)
-
-        if name in ('append', 'clear', 'extend', 'insert', 'pop',
-                    'remove', 'reverse', 'sort'):
-
-            @wraps(outer)
-            def outer_wrapped_in_load_and_save(*args, **kwargs):
-                if hasattr(self, '_parent'):
-                    self._parent.load()
-                    ret = outer(*args, **kwargs)
-                    self._parent.save()
-                    return ret
-                else:
-                    return outer(*args, **kwargs)
-
-            return outer_wrapped_in_load_and_save
-        else:
-            return outer
+        """TODO: Implement this function"""
+        attr = super(_SyncedList, self).__getattribute__(name)
+        
+        # List of methods that modify the list
+        mutating_methods = {
+            'append', 'extend', 'insert', 'remove', 'pop', 'clear', 
+            'reverse', 'sort', '__iadd__', '__imul__'
+        }
+        
+        if name in mutating_methods and callable(attr):
+            @wraps(attr)
+            def wrapper(*args, **kwargs):
+                parent = super(_SyncedList, self).__getattribute__('_parent')
+                if parent:
+                    parent._synced_load()
+                    # Convert arguments for methods that add items
+                    if name in ('append', 'insert', 'extend', '__iadd__'):
+                        if name == 'append':
+                            args = (parent._dfs_convert(args[0]),)
+                        elif name == 'insert':
+                            args = (args[0], parent._dfs_convert(args[1]))
+                        elif name in ('extend', '__iadd__'):
+                            args = ([parent._dfs_convert(item) for item in args[0]],)
+                
+                result = attr(*args, **kwargs)
+                
+                if parent:
+                    parent._synced_save()
+                return result
+            return wrapper
+        
+        return attr
 
 
 class _SyncedDict(MutableMapping):
